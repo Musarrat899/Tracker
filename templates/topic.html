@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}My Research Topic – Prof Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <h4 class="fw-bold mb-4"><i class="fas fa-lightbulb me-2 text-warning"></i>My Research Topic</h4>
+
+    {% if topic %}
+    <div class="alert alert-success d-flex gap-2 align-items-center mb-4">
+      <i class="fas fa-check-circle"></i>
+      <div>
+        Topic saved: <strong>{{ topic.title }}</strong>
+        <span class="ms-3 text-muted small">Updated {{ topic.updated_at | ago }}</span>
+      </div>
+      <a href="/matches" class="btn btn-sm btn-success ms-auto">
+        <i class="fas fa-star me-1"></i>See matches
+      </a>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-body p-4">
+        <p class="text-muted small mb-4">
+          Describe your research proposal clearly — the AI uses this to score each professor's relevance and draft personalized outreach emails.
+        </p>
+
+        <form method="POST" action="/topic">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Research Title <span class="text-danger">*</span></label>
+            <input type="text" name="title" class="form-control form-control-lg"
+              placeholder="e.g. Federated Learning for Privacy-Preserving Medical Imaging"
+              value="{{ topic.title if topic else '' }}" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Proposal Description <span class="text-danger">*</span></label>
+            <textarea name="description" class="form-control" rows="7" required
+              placeholder="Describe your research proposal in detail: the problem you're solving, your proposed approach, methods you plan to use, and what makes it novel. The more specific you are, the better the AI can match you to the right professors.">{{ topic.description if topic else '' }}</textarea>
+            <div class="form-text">Aim for 100–300 words. Include techniques, datasets, or theoretical frameworks you plan to use.</div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Keywords <small class="text-muted fw-normal">(optional, comma-separated)</small></label>
+            <input type="text" name="keywords" class="form-control"
+              placeholder="federated learning, differential privacy, medical imaging, deep learning"
+              value="{{ topic.keywords if topic and topic.keywords else '' }}">
+            <div class="form-text">Keywords help refine the match scoring.</div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center">
+            <a href="/matches" class="btn btn-outline-secondary">
+              <i class="fas fa-star me-1"></i>View matches
+            </a>
+            <button type="submit" class="btn btn-primary btn-lg">
+              <i class="fas fa-save me-2"></i>Save &amp; Find Matches
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <div class="card mt-3 bg-light border-0">
+      <div class="card-body small text-muted">
+        <strong><i class="fas fa-info-circle me-1"></i>How matching works:</strong>
+        The AI reads each professor's research interests, recent publication titles and abstracts, bio,
+        and h-index — then compares them to your proposal and assigns a score from 0–100.
+        Scores above 80 indicate strong alignment. You can then generate a personalized email for any professor.
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

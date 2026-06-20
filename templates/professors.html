@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Professors – Prof Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="fas fa-users me-2 text-primary"></i>Tracked Professors</h4>
+  <a href="/professors/add" class="btn btn-primary">
+    <i class="fas fa-plus me-2"></i>Add Professor
+  </a>
+</div>
+
+{% if not professors %}
+<div class="empty-state text-center py-5">
+  <i class="fas fa-user-slash fa-4x text-muted mb-3"></i>
+  <h5>No professors tracked yet</h5>
+  <a href="/professors/add" class="btn btn-primary mt-2">Add your first professor</a>
+</div>
+{% else %}
+
+{% if not topic %}
+<div class="alert alert-info d-flex gap-2 align-items-center mb-4">
+  <i class="fas fa-lightbulb"></i>
+  <span>
+    <a href="/topic" class="alert-link">Set your research topic</a>
+    to see AI-computed match scores next to each professor.
+  </span>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  {% for prof in professors %}
+  {% set score = match_scores.get(prof.id) %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card prof-card h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="avatar-md">{{ prof.name[0] | upper }}</div>
+          <div class="flex-grow-1 min-width-0">
+            <div class="fw-bold text-truncate">
+              <a href="/professors/{{ prof.id }}" class="text-decoration-none">{{ prof.name }}</a>
+            </div>
+            <div class="text-muted small text-truncate">{{ prof.institution or "Unknown institution" }}</div>
+            {% if prof.department %}
+            <div class="text-muted" style="font-size:.72rem">{{ prof.department }}</div>
+            {% endif %}
+          </div>
+          {% if score is not none %}
+          <span class="badge bg-{{ score | score_color }} score-badge">{{ score | int }}%</span>
+          {% endif %}
+        </div>
+
+        {% if prof.research_interests %}
+        <div class="interests-line small text-muted mb-2">
+          <i class="fas fa-tag me-1"></i>{{ prof.research_interests[:120] }}{% if prof.research_interests | length > 120 %}…{% endif %}
+        </div>
+        {% endif %}
+
+        <div class="d-flex gap-3 text-muted small mb-3">
+          {% if prof.h_index %}<span><i class="fas fa-chart-bar me-1"></i>h={{ prof.h_index }}</span>{% endif %}
+          {% if prof.citation_count %}<span><i class="fas fa-quote-right me-1"></i>{{ prof.citation_count }}</span>{% endif %}
+          {% if prof.paper_count %}<span><i class="fas fa-file-alt me-1"></i>{{ prof.paper_count }} papers</span>{% endif %}
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center">
+          <small class="text-muted">
+            <i class="fas fa-clock me-1"></i>{{ prof.last_checked | ago }}
+            {% if change_counts.get(prof.id, 0) > 0 %}
+            &bull;
+            <span class="text-warning">{{ change_counts[prof.id] }} update{{ 's' if change_counts[prof.id] > 1 }}</span>
+            {% endif %}
+          </small>
+          <a href="/professors/{{ prof.id }}" class="btn btn-sm btn-outline-primary">View</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% endif %}
+{% endblock %}

@@ -1,0 +1,163 @@
+/* ── Base ─────────────────────────────────────────────────── */
+body {
+  background: #f0f2f5;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* ── Navbar ───────────────────────────────────────────────── */
+.navbar {
+  background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+  box-shadow: 0 2px 12px rgba(0,0,0,.25);
+  padding: .75rem 0;
+}
+.navbar .nav-link {
+  color: rgba(255,255,255,.8) !important;
+  border-radius: 6px;
+  padding: .4rem .8rem;
+  font-size: .9rem;
+  transition: background .15s, color .15s;
+}
+.navbar .nav-link:hover,
+.navbar .nav-link.active {
+  background: rgba(255,255,255,.15);
+  color: #fff !important;
+}
+.navbar-brand { font-size: 1.15rem; letter-spacing: -.3px; }
+
+/* ── Cards ────────────────────────────────────────────────── */
+.card {
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.07), 0 4px 16px rgba(0,0,0,.05);
+}
+.card-header {
+  background: transparent;
+  border-bottom: 1px solid rgba(0,0,0,.06);
+  padding: .85rem 1.1rem;
+  font-size: .9rem;
+}
+.card-footer {
+  background: transparent;
+  border-top: 1px solid rgba(0,0,0,.06);
+  font-size: .8rem;
+}
+
+/* ── Stat cards ───────────────────────────────────────────── */
+.stat-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 1.2rem 1.4rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,.07);
+}
+.stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.stat-label {
+  font-size: .8rem;
+  color: #6c757d;
+  margin-top: .25rem;
+}
+
+/* ── Avatars ──────────────────────────────────────────────── */
+.avatar-lg, .avatar-md, .avatar-sm {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #5c6bc0, #1a237e);
+  color: #fff;
+}
+.avatar-lg { width: 52px; height: 52px; font-size: 1.3rem; }
+.avatar-md { width: 40px; height: 40px; font-size: 1rem; }
+.avatar-sm { width: 32px; height: 32px; font-size: .85rem; }
+
+/* ── Professor cards ──────────────────────────────────────── */
+.prof-card {
+  transition: transform .15s, box-shadow .15s;
+  cursor: pointer;
+}
+.prof-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(0,0,0,.1);
+}
+.add-card {
+  border: 2px dashed #cfd8dc;
+  background: transparent;
+  box-shadow: none;
+}
+.add-card:hover { border-color: #5c6bc0; color: #5c6bc0; }
+
+/* ── Change icons ─────────────────────────────────────────── */
+.change-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  font-size: .8rem;
+}
+.change-icon-sm { width: 26px; height: 26px; font-size: .7rem; }
+.change-new_publication  { background: #e3f2fd; color: #1565c0; }
+.change-citation_increase { background: #e8f5e9; color: #2e7d32; }
+.change-h_index_increase  { background: #fff8e1; color: #f57f17; }
+.change-interests_updated { background: #f3e5f5; color: #6a1b9a; }
+
+/* ── Score circles ────────────────────────────────────────── */
+.score-circle {
+  width: 72px; height: 72px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem; font-weight: 700; color: #fff;
+}
+.score-circle small { font-size: .7rem; margin-left: 1px; }
+
+.score-circle-sm {
+  width: 56px; height: 56px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.score-circle-sm small { font-size: .6rem; margin-left: 1px; }
+
+.score-success { background: linear-gradient(135deg, #43a047, #2e7d32); }
+.score-warning { background: linear-gradient(135deg, #fb8c00, #e65100); }
+.score-info    { background: linear-gradient(135deg, #1e88e5, #1565c0); }
+.score-secondary { background: linear-gradient(135deg, #78909c, #546e7a); }
+
+/* ── Score badge ──────────────────────────────────────────── */
+.score-badge { font-size: .85rem !important; padding: .4em .7em; }
+
+/* ── Match cards ──────────────────────────────────────────── */
+.match-card {
+  transition: box-shadow .15s;
+}
+.match-card:hover {
+  box-shadow: 0 4px 20px rgba(0,0,0,.1);
+}
+
+/* ── Email pre ────────────────────────────────────────────── */
+.email-pre {
+  background: #f8f9fa;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  padding: 1rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: .85rem;
+  margin: 0;
+}
+
+/* ── Empty state ──────────────────────────────────────────── */
+.empty-state {
+  background: #fff;
+  border-radius: 16px;
+  padding: 3rem;
+}
+
+/* ── Misc ─────────────────────────────────────────────────── */
+.btn-xs { padding: .15rem .45rem; font-size: .75rem; }
+.border-dashed { border: 2px dashed #dee2e6 !important; }
+.interests-line { line-height: 1.4; }
+.min-width-0 { min-width: 0; }

@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}{{ professor.name }} – Prof Tracker{% endblock %}
+
+{% block content %}
+
+<!-- Header -->
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="/professors" class="btn btn-sm btn-outline-secondary">
+    <i class="fas fa-arrow-left"></i>
+  </a>
+  <div class="avatar-lg">{{ professor.name[0] | upper }}</div>
+  <div>
+    <h4 class="fw-bold mb-0">{{ professor.name }}</h4>
+    <div class="text-muted">
+      {{ professor.institution or "Unknown institution" }}
+      {% if professor.department %} &bull; {{ professor.department }}{% endif %}
+    </div>
+  </div>
+  <div class="ms-auto d-flex gap-2 flex-wrap">
+    <button class="btn btn-sm btn-outline-secondary" id="refreshBtn" onclick="refreshProfile({{ professor.id }})">
+      <i class="fas fa-sync-alt me-1"></i>Refresh
+    </button>
+    <a href="{{ professor.profile_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+      <i class="fas fa-external-link-alt me-1"></i>Profile
+    </a>
+    <form method="POST" action="/professors/{{ professor.id }}/delete" class="d-inline"
+          onsubmit="return confirm('Remove {{ professor.name }} from tracking?')">
+      <button class="btn btn-sm btn-outline-danger">
+        <i class="fas fa-trash me-1"></i>Remove
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- Left column -->
+  <div class="col-lg-4">
+
+    <!-- Stats -->
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-chart-bar me-2"></i>Metrics</div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">h-index</span>
+          <strong>{{ professor.h_index or "—" }}</strong>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Total citations</span>
+          <strong>{{ professor.citation_count or "—" }}</strong>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Papers</span>
+          <strong>{{ professor.paper_count or "—" }}</strong>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Last checked</span>
+          <span class="small">{{ professor.last_checked | ago }}</span>
+        </li>
+        {% if professor.email %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <span class="text-muted">Email</span>
+          <a href="mailto:{{ professor.email }}" class="small">{{ professor.email }}</a>
+        </li>
+        {% endif %}
+      </ul>
+    </div>
+
+    <!-- Research interests -->
+    {% if professor.research_interests %}
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-tags me-2"></i>Research Interests</div>
+      <div class="card-body">
+        {% for interest in professor.research_interests.split(',') %}
+        <span class="badge bg-light text-dark border me-1 mb-1 px-2 py-1">{{ interest.strip() }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Match score -->
+    {% if topic %}
+    <div class="card mb-3">
+      <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-star me-2 text-warning"></i>Match Score</span>
+        {% if has_api_key %}
+        <button class="btn btn-xs btn-outline-secondary" onclick="computeMatch({{ professor.id }})">
+          <i class="fas fa-sync-alt me-1"></i>{% if match %}Recompute{% else %}Compute{% endif %}
+        </button>
+        {% endif %}
+      </div>
+      <div class="card-body text-center" id="matchArea">
+        {% if match and match.match_score is not none %}
+        <div class="score-circle score-{{ match.match_score | score_color }} mx-auto mb-2">
+          {{ match.match_score | int }}<small>%</small>
+        </div>
+        {% if match.match_reasons %}
+        <p class="small text-muted mb-2">{{ match.match_reasons.get('summary', '') }}</p>
+        <ul class="list-unstyled small text-start">
+          {% for r in (match.match_reasons.get('reasons') or []) %}
+          <li class="mb-1"><i class="fas fa-check text-success me-1"></i>{{ r }}</li>
+          {% endfor %}
+        </ul>
+        {% if match.match_reasons.get('potential_concerns') %}
+        <div class="alert alert-light border small mt-2 mb-0">
+          <i class="fas fa-exclamation-circle text-warning me-1"></i>{{ match.match_reasons.potential_concerns }}
+        </div>
+        {% endif %}
+        {% endif %}
+        {% elif not has_api_key %}
+        <p class="text-muted small">Add <code>ANTHROPIC_API_KEY</code> to enable AI matching.</p>
+        {% else %}
+        <p class="text-muted small">Click <em>Compute</em> to score this professor against your research topic.</p>
+        {% endif %}
+        <div id="matchSpinner" class="d-none text-center py-3">
+          <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+          Computing match…
+        </div>
+      </div>
+      <div class="card-footer small text-muted">
+        Topic: <strong>{{ topic.title }}</strong>
+      </div>
+    </div>
+    {% else %}
+    <div class="card mb-3 border-dashed">
+      <div class="card-body text-center py-4 text-muted small">
+        <i class="fas fa-lightbulb fa-2x mb-2 d-block text-warning"></i>
+        <a href="/topic">Set your research topic</a> to compute a match score.
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <!-- Right column -->
+  <div class="col-lg-8">
+
+    <!-- Bio -->
+    {% if professor.bio %}
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-user me-2"></i>Bio</div>
+      <div class="card-body small" style="max-height:180px;overflow-y:auto">{{ professor.bio }}</div>
+    </div>
+    {% endif %}
+
+    <!-- Outreach email -->
+    {% if topic %}
+    <div class="card mb-3">
+      <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-envelope me-2 text-primary"></i>Outreach Email</span>
+        {% if has_api_key %}
+        <button class="btn btn-sm btn-primary" onclick="generateEmail({{ professor.id }})">
+          <i class="fas fa-magic me-1"></i>Generate
+        </button>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <div id="emailArea">
+          {% if match and match.email_draft %}
+          <pre class="email-pre">{{ match.email_draft }}</pre>
+          <button class="btn btn-sm btn-outline-secondary mt-2" onclick="copyEmail()">
+            <i class="fas fa-copy me-1"></i>Copy
+          </button>
+          {% elif not has_api_key %}
+          <p class="text-muted small mb-0">Add <code>ANTHROPIC_API_KEY</code> to generate AI-written emails.</p>
+          {% else %}
+          <p class="text-muted small mb-0">Click <em>Generate</em> to draft a personalized outreach email.</p>
+          {% endif %}
+        </div>
+        <div id="emailSpinner" class="d-none text-center py-3">
+          <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+          Writing personalized email…
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent publications -->
+    {% if papers %}
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-file-alt me-2"></i>Recent Publications</div>
+      <ul class="list-group list-group-flush">
+        {% for p in papers %}
+        <li class="list-group-item py-2">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <div class="small fw-semibold">
+                {% if p.get('externalIds', {}).get('DOI') %}
+                <a href="https://doi.org/{{ p['externalIds']['DOI'] }}" target="_blank" class="text-decoration-none">
+                  {{ p.get('title', 'Untitled') }}
+                </a>
+                {% else %}
+                {{ p.get('title', 'Untitled') }}
+                {% endif %}
+              </div>
+              {% if p.get('venue') %}
+              <div class="text-muted" style="font-size:.72rem">{{ p.venue }}</div>
+              {% endif %}
+            </div>
+            <div class="text-end text-nowrap">
+              <span class="badge bg-light text-dark border">{{ p.get('year', '?') }}</span>
+              {% if p.get('citationCount') %}
+              <div class="text-muted" style="font-size:.7rem">{{ p.citationCount }} cites</div>
+              {% endif %}
+            </div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <!-- Change history -->
+    {% if changes %}
+    <div class="card">
+      <div class="card-header fw-semibold"><i class="fas fa-history me-2"></i>Change History</div>
+      <ul class="list-group list-group-flush">
+        {% for ch in changes %}
+        <li class="list-group-item py-2">
+          <div class="d-flex align-items-center gap-3">
+            <span class="change-icon change-{{ ch.change_type }} change-icon-sm">
+              {% if ch.change_type == 'new_publication' %}<i class="fas fa-file-alt"></i>
+              {% elif ch.change_type == 'citation_increase' %}<i class="fas fa-chart-bar"></i>
+              {% elif ch.change_type == 'h_index_increase' %}<i class="fas fa-trophy"></i>
+              {% else %}<i class="fas fa-edit"></i>{% endif %}
+            </span>
+            <div class="flex-grow-1 small">{{ ch.description }}</div>
+            <small class="text-muted text-nowrap">{{ ch.detected_at | ago }}</small>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% else %}
+    <div class="text-muted small text-center py-3">
+      No changes detected yet. Profile will be checked automatically every 24 hours.
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function refreshProfile(id) {
+  const btn = document.getElementById('refreshBtn');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Refreshing…';
+  btn.disabled = true;
+  await fetch(`/professors/${id}/refresh`, { method: 'POST' });
+  btn.innerHTML = '<i class="fas fa-check me-1"></i>Started';
+  setTimeout(() => location.reload(), 3000);
+}
+
+async function computeMatch(id) {
+  document.getElementById('matchArea').classList.add('d-none');
+  document.getElementById('matchSpinner').classList.remove('d-none');
+  const res = await fetch(`/professors/${id}/compute_match`, { method: 'POST' });
+  const data = await res.json();
+  if (data.error) {
+    document.getElementById('matchSpinner').classList.add('d-none');
+    document.getElementById('matchArea').classList.remove('d-none');
+    alert('Error: ' + data.error);
+    return;
+  }
+  setTimeout(() => location.reload(), 1000);
+}
+
+async function generateEmail(id) {
+  document.getElementById('emailArea').classList.add('d-none');
+  document.getElementById('emailSpinner').classList.remove('d-none');
+  const res = await fetch(`/professors/${id}/generate_email`, { method: 'POST' });
+  const data = await res.json();
+  document.getElementById('emailSpinner').classList.add('d-none');
+  document.getElementById('emailArea').classList.remove('d-none');
+  if (data.error) { alert('Error: ' + data.error); return; }
+  document.getElementById('emailArea').innerHTML =
+    `<pre class="email-pre">${data.email}</pre>
+     <button class="btn btn-sm btn-outline-secondary mt-2" onclick="navigator.clipboard.writeText(\`${data.email.replace(/`/g,'\\`')}\`)">
+       <i class="fas fa-copy me-1"></i>Copy
+     </button>`;
+}
+
+function copyEmail() {
+  const text = document.querySelector('.email-pre')?.innerText;
+  if (text) navigator.clipboard.writeText(text);
+}
+</script>
+{% endblock %}
