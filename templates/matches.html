@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Matches – Prof Tracker{% endblock %}
+
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <h4 class="fw-bold mb-0"><i class="fas fa-star me-2 text-warning"></i>Professor Matches</h4>
+    {% if topic %}
+    <div class="text-muted small mt-1">Topic: <strong>{{ topic.title }}</strong></div>
+    {% endif %}
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if topic %}
+    <a href="/topic" class="btn btn-sm btn-outline-secondary">
+      <i class="fas fa-edit me-1"></i>Edit topic
+    </a>
+    {% endif %}
+    {% if has_api_key and topic and professors %}
+    <button class="btn btn-primary" id="computeAllBtn" onclick="computeAll()">
+      <i class="fas fa-magic me-1"></i>Compute All Matches
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+{% if not topic %}
+<div class="empty-state text-center py-5">
+  <i class="fas fa-lightbulb fa-4x text-warning mb-3"></i>
+  <h5 class="fw-bold">No research topic yet</h5>
+  <p class="text-muted">Define your research proposal so the AI can rank which professors to approach first.</p>
+  <a href="/topic" class="btn btn-primary">
+    <i class="fas fa-pen me-2"></i>Set my research topic
+  </a>
+</div>
+
+{% elif not professors %}
+<div class="empty-state text-center py-5">
+  <i class="fas fa-users fa-4x text-muted mb-3"></i>
+  <h5>No professors tracked yet</h5>
+  <a href="/professors/add" class="btn btn-primary mt-2">Add a professor</a>
+</div>
+
+{% else %}
+
+{% if not has_api_key %}
+<div class="alert alert-warning d-flex gap-2 align-items-center mb-4">
+  <i class="fas fa-key"></i>
+  <span>Set <code>ANTHROPIC_API_KEY</code> in your <code>.env</code> to run AI matching.</span>
+</div>
+{% endif %}
+
+<div id="computeStatus" class="alert alert-info d-none mb-3">
+  <div class="spinner-border spinner-border-sm me-2"></div>
+  Computing matches for all professors… this may take a minute. Refresh the page in a bit.
+</div>
+
+{% if matches %}
+<h5 class="fw-semibold mb-3">Ranked Results</h5>
+<div class="row g-3 mb-4">
+  {% for item in matches %}
+  {% set prof = item.professor %}
+  {% set m = item.match %}
+  <div class="col-12">
+    <div class="card match-card">
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+
+          <!-- Score circle -->
+          <div class="score-circle-sm score-{{ m.match_score | score_color }}">
+            {{ m.match_score | int }}<small>%</small>
+          </div>
+
+          <!-- Professor info -->
+          <div class="avatar-md">{{ prof.name[0] | upper }}</div>
+          <div class="flex-grow-1">
+            <div class="fw-bold">
+              <a href="/professors/{{ prof.id }}" class="text-decoration-none">{{ prof.name }}</a>
+            </div>
+            <div class="text-muted small">{{ prof.institution or "Unknown" }}</div>
+            {% if m.match_reasons and m.match_reasons.get('summary') %}
+            <div class="small mt-1">{{ m.match_reasons.summary }}</div>
+            {% endif %}
+          </div>
+
+          <!-- Actions -->
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-sm btn-outline-primary"
+              onclick="toggleReasons({{ loop.index }})">
+              <i class="fas fa-list me-1"></i>Reasons
+            </button>
+            {% if has_api_key %}
+            <button class="btn btn-sm btn-success" onclick="genEmail({{ prof.id }}, {{ loop.index }})">
+              <i class="fas fa-envelope me-1"></i>Draft Email
+            </button>
+            {% endif %}
+            {% if m.email_draft %}
+            <button class="btn btn-sm btn-outline-secondary" onclick="toggleEmail({{ loop.index }})">
+              <i class="fas fa-eye me-1"></i>View Email
+            </button>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Expandable reasons -->
+        <div id="reasons-{{ loop.index }}" class="d-none mt-3 pt-3 border-top">
+          {% if m.match_reasons %}
+          <div class="row g-3">
+            <div class="col-md-8">
+              <strong class="small">Why they match:</strong>
+              <ul class="mt-1 small mb-0">
+                {% for r in (m.match_reasons.get('reasons') or []) %}
+                <li>{{ r }}</li>
+                {% endfor %}
+              </ul>
+              {% if m.match_reasons.get('strongest_alignment') %}
+              <div class="mt-2 small"><strong>Strongest alignment:</strong> {{ m.match_reasons.strongest_alignment }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-4">
+              {% if m.match_reasons.get('potential_concerns') and m.match_reasons.potential_concerns != 'null' %}
+              <div class="alert alert-light border small mb-0">
+                <i class="fas fa-exclamation-circle text-warning me-1"></i>
+                {{ m.match_reasons.potential_concerns }}
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Expandable email -->
+        <div id="email-{{ loop.index }}" class="d-none mt-3 pt-3 border-top">
+          <div id="emailContent-{{ loop.index }}">
+            {% if m.email_draft %}
+            <pre class="email-pre small">{{ m.email_draft }}</pre>
+            <button class="btn btn-sm btn-outline-secondary mt-1"
+              onclick="navigator.clipboard.writeText(document.querySelector('#emailContent-{{ loop.index }} pre').innerText)">
+              <i class="fas fa-copy me-1"></i>Copy
+            </button>
+            {% endif %}
+          </div>
+          <div id="emailSpinner-{{ loop.index }}" class="d-none text-center py-2 small text-muted">
+            <div class="spinner-border spinner-border-sm me-1"></div>Writing personalized email…
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if unmatched %}
+<div class="mt-3">
+  <h6 class="fw-semibold text-muted mb-2">
+    <i class="fas fa-clock me-1"></i>Not yet scored ({{ unmatched | length }})
+  </h6>
+  <div class="d-flex flex-wrap gap-2">
+    {% for prof in unmatched %}
+    <a href="/professors/{{ prof.id }}" class="badge bg-light text-dark border text-decoration-none px-3 py-2">
+      {{ prof.name }}
+    </a>
+    {% endfor %}
+  </div>
+  {% if has_api_key %}
+  <div class="mt-2 small text-muted">Click <em>Compute All Matches</em> above to score them.</div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleReasons(idx) {
+  const el = document.getElementById('reasons-' + idx);
+  el.classList.toggle('d-none');
+}
+function toggleEmail(idx) {
+  const el = document.getElementById('email-' + idx);
+  el.classList.toggle('d-none');
+}
+
+async function genEmail(profId, idx) {
+  document.getElementById('email-' + idx).classList.remove('d-none');
+  document.getElementById('emailContent-' + idx).classList.add('d-none');
+  document.getElementById('emailSpinner-' + idx).classList.remove('d-none');
+
+  const res = await fetch(`/professors/${profId}/generate_email`, { method: 'POST' });
+  const data = await res.json();
+
+  document.getElementById('emailSpinner-' + idx).classList.add('d-none');
+  document.getElementById('emailContent-' + idx).classList.remove('d-none');
+
+  if (data.error) { alert(data.error); return; }
+  const escaped = data.email.replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  document.getElementById('emailContent-' + idx).innerHTML =
+    `<pre class="email-pre small">${escaped}</pre>
+     <button class="btn btn-sm btn-outline-secondary mt-1"
+       onclick="navigator.clipboard.writeText(\`${data.email.replace(/`/g,'\\`')}\`)">
+       <i class="fas fa-copy me-1"></i>Copy
+     </button>`;
+}
+
+async function computeAll() {
+  const btn = document.getElementById('computeAllBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Starting…';
+  document.getElementById('computeStatus').classList.remove('d-none');
+  const res = await fetch('/matches/compute_all', { method: 'POST' });
+  const data = await res.json();
+  if (data.error) { alert(data.error); btn.disabled = false; return; }
+  btn.innerHTML = '<i class="fas fa-check me-1"></i>Running in background…';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – Prof Tracker{% endblock %}
+
+{% block content %}
+
+{% if not has_api_key %}
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+  <i class="fas fa-key fa-lg"></i>
+  <div>
+    <strong>No Anthropic API key found.</strong>
+    Profile tracking works, but AI matching &amp; email generation need
+    <code>ANTHROPIC_API_KEY</code> in your <code>.env</code> file.
+  </div>
+</div>
+{% endif %}
+
+<!-- Stats row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.total }}</div>
+      <div class="stat-label"><i class="fas fa-users me-1"></i>Professors tracked</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-value text-warning">{{ stats.changes_week }}</div>
+      <div class="stat-label"><i class="fas fa-bell me-1"></i>Updates this week</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-value text-info">{{ "Yes" if stats.top_score else "–" }}</div>
+      <div class="stat-label"><i class="fas fa-lightbulb me-1"></i>Topic set</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-value text-success">
+        {% if stats.top_score %}{{ stats.top_score | int }}%{% else %}–{% endif %}
+      </div>
+      <div class="stat-label"><i class="fas fa-star me-1"></i>Best match score</div>
+    </div>
+  </div>
+</div>
+
+{% if not professors %}
+<!-- Onboarding -->
+<div class="empty-state text-center py-5">
+  <i class="fas fa-binoculars fa-4x text-muted mb-3"></i>
+  <h3 class="fw-bold">Start tracking professors</h3>
+  <p class="text-muted mb-4">Add professor profiles from Google Scholar, Semantic Scholar, or their university pages.<br>
+  The tracker will watch for new publications, h-index changes, and research interest updates.</p>
+  <a href="/professors/add" class="btn btn-primary btn-lg">
+    <i class="fas fa-plus me-2"></i>Add your first professor
+  </a>
+</div>
+
+{% else %}
+
+<div class="row g-4">
+
+  <!-- Recent changes -->
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span><i class="fas fa-bell me-2 text-warning"></i><strong>Recent Updates</strong></span>
+        <span class="badge bg-secondary">Last 7 days</span>
+      </div>
+      <div class="card-body p-0">
+        {% if recent_changes %}
+        <ul class="list-group list-group-flush">
+          {% for ch in recent_changes %}
+          <li class="list-group-item py-3">
+            <div class="d-flex gap-3 align-items-start">
+              <span class="change-icon change-{{ ch.change_type }}">
+                {% if ch.change_type == 'new_publication' %}
+                  <i class="fas fa-file-alt"></i>
+                {% elif ch.change_type == 'citation_increase' %}
+                  <i class="fas fa-chart-bar"></i>
+                {% elif ch.change_type == 'h_index_increase' %}
+                  <i class="fas fa-trophy"></i>
+                {% else %}
+                  <i class="fas fa-edit"></i>
+                {% endif %}
+              </span>
+              <div class="flex-grow-1">
+                <div class="fw-semibold small">
+                  <a href="/professors/{{ ch.professor_id }}" class="text-decoration-none">{{ ch.professor_name }}</a>
+                </div>
+                <div class="text-muted small">{{ ch.description }}</div>
+              </div>
+              <small class="text-muted text-nowrap">{{ ch.detected_at | ago }}</small>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+          <i class="fas fa-clock fa-2x mb-2 d-block"></i>
+          No updates yet — profiles refresh automatically every 24 hours.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Top matches / Topic CTA -->
+  <div class="col-lg-5">
+    {% if not topic %}
+    <div class="card border-primary h-100">
+      <div class="card-body text-center py-5">
+        <i class="fas fa-lightbulb fa-3x text-warning mb-3"></i>
+        <h5 class="fw-bold">Set your research topic</h5>
+        <p class="text-muted small">Once you describe your research proposal, the AI will score every tracked professor by how well they match — so you know exactly who to email first.</p>
+        <a href="/topic" class="btn btn-primary">
+          <i class="fas fa-pen me-2"></i>Define my research topic
+        </a>
+      </div>
+    </div>
+    {% else %}
+    <div class="card h-100">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span><i class="fas fa-star me-2 text-warning"></i><strong>Top Matches</strong></span>
+        <a href="/matches" class="btn btn-sm btn-outline-secondary">See all</a>
+      </div>
+      <div class="card-body p-0">
+        {% if top_matches %}
+        <ul class="list-group list-group-flush">
+          {% for m in top_matches %}
+          <li class="list-group-item py-3">
+            <div class="d-flex align-items-center gap-3">
+              <div class="avatar-sm">{{ m.professor.name[0] | upper }}</div>
+              <div class="flex-grow-1">
+                <div class="fw-semibold small">
+                  <a href="/professors/{{ m.professor.id }}" class="text-decoration-none">{{ m.professor.name }}</a>
+                </div>
+                <div class="text-muted small">{{ m.professor.institution or "Unknown institution" }}</div>
+              </div>
+              <span class="badge bg-{{ m.match_score | score_color }} fs-6">{{ m.match_score | int }}%</span>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="text-center py-4 text-muted small">
+          <i class="fas fa-spinner fa-spin me-1"></i>
+          No matches computed yet.
+          <a href="/matches" class="d-block mt-2">Run matching →</a>
+        </div>
+        {% endif %}
+      </div>
+      <div class="card-footer text-muted small">
+        Topic: <strong>{{ topic.title }}</strong>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Quick professor grid -->
+<h5 class="mt-4 mb-3 fw-bold"><i class="fas fa-users me-2"></i>Tracked Professors</h5>
+<div class="row g-3">
+  {% for prof in professors %}
+  <div class="col-md-4 col-lg-3">
+    <a href="/professors/{{ prof.id }}" class="text-decoration-none">
+      <div class="card prof-card h-100">
+        <div class="card-body text-center py-3">
+          <div class="avatar-lg mx-auto mb-2">{{ prof.name[0] | upper }}</div>
+          <div class="fw-semibold small">{{ prof.name }}</div>
+          <div class="text-muted" style="font-size:.75rem">{{ prof.institution or "—" }}</div>
+          <div class="mt-2 d-flex justify-content-center gap-2 flex-wrap">
+            {% if prof.h_index %}<span class="badge bg-secondary">h={{ prof.h_index }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+  <div class="col-md-4 col-lg-3">
+    <a href="/professors/add" class="text-decoration-none">
+      <div class="card prof-card add-card h-100">
+        <div class="card-body text-center py-3 text-muted">
+          <i class="fas fa-plus-circle fa-2x mb-2 d-block"></i>
+          <div class="small">Add professor</div>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

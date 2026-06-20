@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Add Professor – Prof Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+
+    <div class="d-flex align-items-center gap-3 mb-4">
+      <a href="/professors" class="btn btn-sm btn-outline-secondary">
+        <i class="fas fa-arrow-left"></i>
+      </a>
+      <h4 class="fw-bold mb-0">Add a Professor to Track</h4>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="POST" action="/professors/add">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" placeholder="e.g. Jane Smith" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Profile URL <span class="text-danger">*</span></label>
+            <input type="url" name="profile_url" class="form-control"
+              placeholder="Google Scholar, Semantic Scholar, or faculty page URL" required>
+            <div class="form-text mt-1">
+              Supported:
+              <code>scholar.google.com/citations?user=...</code> &bull;
+              <code>semanticscholar.org/author/...</code> &bull;
+              any university faculty page
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Institution</label>
+              <input type="text" name="institution" class="form-control" placeholder="MIT, Stanford…">
+              <div class="form-text">Helps Semantic Scholar find the right person.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Department</label>
+              <input type="text" name="department" class="form-control" placeholder="Computer Science…">
+            </div>
+          </div>
+
+          <div class="mb-4 mt-3">
+            <label class="form-label fw-semibold">Email <small class="text-muted fw-normal">(optional)</small></label>
+            <input type="email" name="email" class="form-control" placeholder="prof@university.edu">
+            <div class="form-text">Pre-fill the outreach email; also scraped automatically when possible.</div>
+          </div>
+
+          <div class="alert alert-light border small">
+            <i class="fas fa-info-circle text-primary me-1"></i>
+            After you add the professor, the tracker immediately scrapes their profile in the background.
+            Come back in a few seconds and refresh to see their publications, h-index, and research interests.
+          </div>
+
+          <div class="d-flex gap-2 justify-content-end">
+            <a href="/professors" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+              <i class="fas fa-plus me-2"></i>Add &amp; Start Tracking
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
